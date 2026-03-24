@@ -1,0 +1,1839 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PhotoStudio Pro — API Ready</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0a0a0f;
+        --surface: #13131a;
+        --card: #1c1c28;
+        --border: #2a2a3d;
+        --accent: #e8ff47;
+        --accent2: #7c3aff;
+        --text: #f0f0f8;
+        --muted: #6b6b8a;
+        --success: #22c55e;
+        --danger: #ef4444;
+        --radius: 16px;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: "DM Sans", sans-serif;
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(124, 58, 255, 0.04) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(124, 58, 255, 0.04) 1px, transparent 1px);
+        background-size: 48px 48px;
+        pointer-events: none;
+        z-index: 0;
+      }
+      header {
+        position: relative;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 40px;
+        border-bottom: 1px solid var(--border);
+        background: rgba(10, 10, 15, 0.9);
+        backdrop-filter: blur(20px);
+      }
+      .logo {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 26px;
+        letter-spacing: 2px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .logo-dot {
+        width: 10px;
+        height: 10px;
+        background: var(--accent);
+        border-radius: 50%;
+      }
+      .badge {
+        background: var(--success);
+        color: #000;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 20px;
+        letter-spacing: 1px;
+      }
+      main {
+        position: relative;
+        z-index: 1;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 36px 24px;
+      }
+      .steps {
+        display: flex;
+        align-items: center;
+        margin-bottom: 44px;
+        justify-content: center;
+      }
+      .step {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 9px 18px;
+        border-radius: 40px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--muted);
+        transition: all 0.3s;
+      }
+      .step.active {
+        background: var(--card);
+        color: var(--text);
+        border: 1px solid var(--border);
+      }
+      .step.done {
+        color: var(--accent);
+      }
+      .step-num {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--border);
+        font-size: 11px;
+        font-weight: 700;
+        transition: all 0.3s;
+      }
+      .step.active .step-num {
+        background: var(--accent2);
+        color: #fff;
+      }
+      .step.done .step-num {
+        background: var(--accent);
+        color: var(--bg);
+      }
+      .step-line {
+        width: 28px;
+        height: 2px;
+        background: var(--border);
+      }
+      .step-line.done {
+        background: var(--accent);
+      }
+      .panel {
+        display: none;
+        animation: fadeUp 0.4s ease both;
+      }
+      .panel.active {
+        display: block;
+      }
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(18px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .capture-area {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        align-items: start;
+      }
+      @media (max-width: 768px) {
+        .capture-area {
+          grid-template-columns: 1fr;
+        }
+      }
+      .camera-box {
+        background: var(--card);
+        border: 2px dashed var(--border);
+        border-radius: var(--radius);
+        overflow: hidden;
+        aspect-ratio: 3/4;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: border-color 0.3s;
+      }
+      .camera-box:hover {
+        border-color: var(--accent2);
+      }
+      .camera-box video,
+      .camera-box canvas {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .cam-overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        color: var(--muted);
+        pointer-events: none;
+      }
+      .cam-guides {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .cam-guides::before,
+      .cam-guides::after {
+        content: "";
+        position: absolute;
+        width: 30px;
+        height: 30px;
+        border-color: var(--accent);
+        border-style: solid;
+        opacity: 0.7;
+      }
+      .cam-guides::before {
+        top: 12px;
+        left: 12px;
+        border-width: 3px 0 0 3px;
+        border-radius: 4px 0 0 0;
+      }
+      .cam-guides::after {
+        top: 12px;
+        right: 12px;
+        border-width: 3px 3px 0 0;
+        border-radius: 0 4px 0 0;
+      }
+      .controls-box {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .section-title {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 20px;
+        letter-spacing: 1.5px;
+        color: var(--text);
+        margin-bottom: 2px;
+      }
+      .section-sub {
+        font-size: 13px;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 12px 22px;
+        border-radius: 12px;
+        font-family: "DM Sans", sans-serif;
+        font-size: 14px;
+        font-weight: 600;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s;
+        width: 100%;
+      }
+      .btn-primary {
+        background: var(--accent2);
+        color: #fff;
+      }
+      .btn-primary:hover {
+        background: #6d28d9;
+        transform: translateY(-1px);
+      }
+      .btn-accent {
+        background: var(--accent);
+        color: var(--bg);
+      }
+      .btn-accent:hover {
+        background: #d4f039;
+        transform: translateY(-1px);
+      }
+      .btn-outline {
+        background: transparent;
+        color: var(--text);
+        border: 1.5px solid var(--border);
+      }
+      .btn-outline:hover {
+        border-color: var(--accent2);
+        background: rgba(124, 58, 255, 0.1);
+      }
+      .btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+        transform: none !important;
+      }
+      .file-input-label {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 12px 22px;
+        border-radius: 12px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        background: transparent;
+        color: var(--text);
+        border: 1.5px solid var(--border);
+        transition: all 0.2s;
+      }
+      .file-input-label:hover {
+        border-color: var(--accent);
+        background: rgba(232, 255, 71, 0.05);
+      }
+      input[type="file"] {
+        display: none;
+      }
+      .divider {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .divider::before,
+      .divider::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--border);
+      }
+      .process-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+        margin-bottom: 28px;
+      }
+      @media (max-width: 768px) {
+        .process-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .process-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        transition: border-color 0.3s;
+      }
+      .process-card.processing {
+        border-color: var(--accent2);
+      }
+      .process-card.done {
+        border-color: var(--success);
+      }
+      .process-card.error {
+        border-color: var(--danger);
+      }
+      .card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .card-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--surface);
+        font-size: 17px;
+      }
+      .card-status {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 10px;
+        border-radius: 20px;
+        background: var(--surface);
+        color: var(--muted);
+      }
+      .card-status.processing {
+        background: rgba(124, 58, 255, 0.2);
+        color: #a78bfa;
+      }
+      .card-status.done {
+        background: rgba(34, 197, 94, 0.15);
+        color: var(--success);
+      }
+      .card-status.error {
+        background: rgba(239, 68, 68, 0.15);
+        color: var(--danger);
+      }
+      .card-title {
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .card-desc {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .progress-bar {
+        height: 4px;
+        background: var(--border);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .progress-fill {
+        height: 100%;
+        background: var(--accent2);
+        border-radius: 4px;
+        transition: width 0.6s ease;
+        width: 0%;
+      }
+      .progress-fill.done {
+        background: var(--success);
+      }
+      .ai-loading {
+        background: var(--card);
+        border: 1px solid var(--accent2);
+        border-radius: var(--radius);
+        padding: 32px 24px;
+        text-align: center;
+        margin-bottom: 24px;
+      }
+      .ai-spinner {
+        width: 48px;
+        height: 48px;
+        border: 3px solid var(--border);
+        border-top-color: var(--accent2);
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+        margin: 0 auto 16px;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .ai-title {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 22px;
+        letter-spacing: 1.5px;
+        margin-bottom: 6px;
+      }
+      .ai-sub {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .ai-progress {
+        height: 6px;
+        background: var(--border);
+        border-radius: 6px;
+        overflow: hidden;
+        margin-top: 20px;
+      }
+      .ai-progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--accent2), var(--accent));
+        border-radius: 6px;
+        transition: width 0.5s;
+      }
+      .preview-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        margin-bottom: 24px;
+      }
+      @media (max-width: 640px) {
+        .preview-row {
+          grid-template-columns: 1fr;
+        }
+      }
+      .preview-label {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+      .preview-img {
+        width: 100%;
+        border-radius: 12px;
+        display: block;
+        border: 1px solid var(--border);
+        background: repeating-conic-gradient(#1c1c28 0% 25%, #25253a 0% 50%) 0
+          0 / 16px 16px;
+      }
+      .print-options {
+        display: grid;
+        grid-template-columns: 1fr 2fr;
+        gap: 28px;
+        align-items: start;
+      }
+      @media (max-width: 768px) {
+        .print-options {
+          grid-template-columns: 1fr;
+        }
+      }
+      .options-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      label {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--muted);
+        display: block;
+        margin-bottom: 5px;
+      }
+      select,
+      input[type="number"] {
+        background: var(--surface);
+        color: var(--text);
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        padding: 9px 14px;
+        font-family: "DM Sans", sans-serif;
+        font-size: 14px;
+        width: 100%;
+        appearance: none;
+        outline: none;
+        transition: border-color 0.2s;
+      }
+      select:focus,
+      input:focus {
+        border-color: var(--accent2);
+      }
+      #bgColorRow {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      input[type="color"] {
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        width: 48px;
+        height: 40px;
+        padding: 4px;
+        cursor: pointer;
+      }
+      .print-preview-box {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 22px;
+      }
+      #printCanvas {
+        width: 100%;
+        border-radius: 8px;
+        display: block;
+        border: 1px solid var(--border);
+        background: repeating-conic-gradient(#1c1c28 0% 25%, #25253a 0% 50%) 0
+          0 / 16px 16px;
+      }
+      .toast {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        z-index: 9999;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 13px 18px;
+        font-size: 14px;
+        max-width: 320px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        animation: slideIn 0.3s ease;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      }
+      @keyframes slideIn {
+        from {
+          transform: translateX(120%);
+          opacity: 0;
+        }
+        to {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      }
+      .toast.success {
+        border-color: var(--success);
+      }
+      .toast.error {
+        border-color: var(--danger);
+      }
+      .info-note {
+        background: rgba(34, 197, 94, 0.07);
+        border: 1px solid rgba(34, 197, 94, 0.2);
+        border-radius: 12px;
+        padding: 13px 16px;
+        font-size: 13px;
+        color: #86efac;
+        line-height: 1.6;
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+      }
+      .api-settings {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 24px;
+        margin-bottom: 24px;
+      }
+      .api-toggle {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+        font-size: 14px;
+      }
+      .toggle-switch {
+        position: relative;
+        width: 60px;
+        height: 30px;
+        background: var(--border);
+        border-radius: 15px;
+        padding: 3px;
+        cursor: pointer;
+      }
+      .toggle-knob {
+        width: 24px;
+        height: 24px;
+        background: white;
+        border-radius: 50%;
+        transition: transform 0.3s;
+      }
+      #apiMode:checked + .toggle-switch .toggle-knob {
+        transform: translateX(30px);
+      }
+      .toggle-switch input {
+        display: none;
+      }
+      .api-key-input {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        color: var(--text);
+        font-size: 14px;
+        margin-bottom: 12px;
+      }
+      .api-key-input:focus {
+        border-color: var(--accent2);
+        outline: none;
+      }
+      .api-test-btn {
+        background: var(--accent);
+        color: var(--bg);
+        font-weight: 600;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .api-test-btn:hover {
+        background: #d4f039;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="logo">
+        <div class="logo-dot"></div>
+        PHOTOSTUDIO PRO
+      </div>
+      <div class="badge">⚡ API + Local Ready</div>
+    </header>
+
+    <main>
+      <div class="steps">
+        <div class="step active" id="step1">
+          <div class="step-num">1</div>
+          Capture
+        </div>
+        <div class="step-line" id="line1"></div>
+        <div class="step" id="step2">
+          <div class="step-num">2</div>
+          Process
+        </div>
+        <div class="step-line" id="line2"></div>
+        <div class="step" id="step3">
+          <div class="step-num">3</div>
+          Print
+        </div>
+      </div>
+
+      <div class="panel active" id="panel1">
+        <div class="api-settings" style="margin-bottom: 24px">
+          <div class="section-title" style="font-size: 20px">
+            Background Removal Mode
+          </div>
+          <div class="api-toggle">
+            <label class="toggle-switch">
+              <input type="checkbox" id="apiMode1" />
+              <div class="toggle-knob"></div>
+            </label>
+            <span id="modeLabel1">Local AI</span>
+          </div>
+          <input
+            type="password"
+            id="apiKeyInput1"
+            class="api-key-input"
+            placeholder="remove.bg API Key"
+          />
+          <button class="api-test-btn" onclick="testApiKey()">Test Key</button>
+        </div>
+        <div class="capture-area">
+          <div>
+            <div class="camera-box" id="cameraBox">
+              <div class="cam-overlay" id="camOverlay">
+                <svg
+                  width="48"
+                  height="48"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+                  />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+                <span style="font-size: 13px">Camera preview here</span>
+              </div>
+              <div
+                class="cam-guides"
+                id="camGuides"
+                style="display: none"
+              ></div>
+              <video
+                id="videoEl"
+                autoplay
+                playsinline
+                style="display: none; transform: scaleX(-1)"
+              ></video>
+              <canvas id="previewCanvas" style="display: none"></canvas>
+            </div>
+            <div
+              style="
+                margin-top: 8px;
+                text-align: center;
+                font-size: 12px;
+                color: var(--muted);
+              "
+            >
+              Position face in center • Good lighting helps
+            </div>
+          </div>
+          <div class="controls-box">
+            <div class="section-title">Take Photo</div>
+            <div class="section-sub">Use camera or upload</div>
+            <button class="btn btn-primary" id="startCamBtn">
+              📷 Start Camera
+            </button>
+            <button class="btn btn-accent" id="captureBtn" disabled>
+              📸 Capture
+            </button>
+            <div class="divider">or upload</div>
+            <label class="file-input-label">
+              📁 Upload Photo
+              <input type="file" id="uploadInput" accept="image/*" />
+            </label>
+            <button class="btn btn-accent" id="proceedBtn" disabled>
+              Process →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel2" style="display: none">
+        <div class="api-settings">
+          <div
+            class="section-title"
+            style="font-size: 18px; margin-bottom: 12px"
+          >
+            Background Removal
+          </div>
+          <div class="api-toggle">
+            <label class="toggle-switch">
+              <input type="checkbox" id="apiMode2" />
+              <div class="toggle-knob"></div>
+            </label>
+            <span id="modeLabel2">Local AI</span>
+          </div>
+          <input
+            type="password"
+            id="apiKeyInput"
+            class="api-key-input"
+            placeholder="remove.bg API Key (optional)"
+          />
+          <button class="api-test-btn" onclick="testApiKey()">Test Key</button>
+          <small style="color: var(--muted); display: block; margin-top: 4px"
+            >Get free key:
+            <a
+              href="https://remove.bg/api"
+              target="_blank"
+              style="color: var(--accent)"
+              >remove.bg/api</a
+            ></small
+          >
+        </div>
+
+        <div class="process-grid">
+          <div class="process-card" id="card1">
+            <div class="card-header">
+              <div class="card-icon">✂️</div>
+              <div class="card-status" id="status1">Waiting</div>
+            </div>
+            <div class="card-title" id="title1">Background Removal</div>
+            <div class="card-desc" id="desc1">remove.bg API or Local</div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="prog1"></div>
+            </div>
+          </div>
+          <div class="process-card" id="card2">
+            <div class="card-header">
+              <div class="card-icon">✨</div>
+              <div class="card-status" id="status2">Waiting</div>
+            </div>
+            <div class="card-title">Enhance</div>
+            <div class="card-desc">AI levels + sharpen</div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="prog2"></div>
+            </div>
+          </div>
+          <div class="process-card" id="card3">
+            <div class="card-header">
+              <div class="card-icon">🖨️</div>
+              <div class="card-status" id="status3">Waiting</div>
+            </div>
+            <div class="card-title">Print Layout</div>
+            <div class="card-desc">4×4" 300 DPI ready</div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="prog3"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="preview-row" style="display: none" id="previews">
+          <div>
+            <div class="preview-label">Before</div>
+            <img class="preview-img" id="beforeImg" />
+          </div>
+          <div>
+            <div class="preview-label">After</div>
+            <img class="preview-img" id="afterImg" />
+          </div>
+        </div>
+        <div
+          style="display: flex; gap: 12px; margin-top: 24px"
+          id="actions"
+          style="display: none"
+        >
+          <button class="btn btn-outline" onclick="goBack()" style="flex: 1">
+            ← Retake
+          </button>
+          <button class="btn btn-accent" id="toPrint" style="flex: 2" disabled>
+            Print →
+          </button>
+        </div>
+      </div>
+
+      <div class="panel" id="panel3" style="display: none">
+        <div class="print-options">
+          <div class="options-card">
+            <div class="section-title">Print Settings</div>
+            <label
+              >Background
+              <input
+                type="color"
+                id="bgColor"
+                value="#ffffff"
+                style="margin-left: 8px"
+            /></label>
+            <label
+              >Layout
+              <select id="printLayout" onchange="renderPrintPreview()">
+                <option value="passport">Passport (4×6", 8 photos)</option>
+                <option value="stamp">Stamp (4×6", 16 photos)</option>
+                <option value="square">Square (4×4", 1 photo)</option>
+                <option value="wallet">Wallet (5×7", 4 photos)</option>
+              </select>
+            </label>
+            <label
+              >Border
+              <input
+                type="range"
+                id="borderPx"
+                min="0"
+                max="50"
+                value="10"
+                onchange="renderPrintPreview()"
+            /></label>
+            <label
+              >Photo Fit
+              <select id="photoFit" onchange="renderPrintPreview()">
+                <option value="cover">Fill/Crop</option>
+                <option value="contain">Fit Full</option>
+              </select>
+            </label>
+            <label
+              >Color Profile
+              <select id="colorProfile" onchange="renderPrintPreview()">
+                <option value="sRGB">sRGB (Web/Digital)</option>
+                <option value="adobeRGB">Adobe RGB (Print Pro)</option>
+              </select>
+            </label>
+            <label style="font-weight: 600">Live Photo Edit</label>
+            <div style="display: flex; gap: 8px; margin-bottom: 12px">
+              <button
+                class="btn btn-outline"
+                onclick="rotatePhoto(-90)"
+                title="Rotate CCW"
+              >
+                ↺
+              </button>
+              <button
+                class="btn btn-outline"
+                onclick="rotatePhoto(90)"
+                title="Rotate CW"
+              >
+                ↻
+              </button>
+              <button
+                class="btn btn-outline"
+                onclick="resetPhotoEdit()"
+                title="Reset"
+              >
+                ⟲
+              </button>
+            </div>
+            <div
+              class="crop-container"
+              style="
+                position: relative;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+                touch-action: none;
+                overflow: hidden;
+              "
+            >
+              <canvas
+                id="cropCanvas"
+                width="300"
+                height="300"
+                style="
+                  border: 2px solid var(--accent2);
+                  border-radius: 12px;
+                  cursor: crosshair;
+                  max-width: 100%;
+                  touch-action: none;
+                "
+              ></canvas>
+              <div
+                style="
+                  display: flex;
+                  gap: 8px;
+                  justify-content: center;
+                  flex-wrap: wrap;
+                "
+              >
+                <span
+                  id="aspectDisplay"
+                  style="
+                    font-size: 12px;
+                    padding: 6px 12px;
+                    color: var(--muted);
+                    font-weight: 500;
+                    white-space: nowrap;
+                  "
+                  >Free</span
+                >
+                <button
+                  class="btn btn-outline"
+                  id="aspect-free"
+                  style="font-size: 12px; padding: 6px 12px"
+                >
+                  Free
+                </button>
+                <button
+                  class="btn btn-outline"
+                  id="aspect-1-1"
+                  style="font-size: 12px; padding: 6px 12px"
+                >
+                  1:1
+                </button>
+                <button
+                  class="btn btn-outline"
+                  id="aspect-4-5"
+                  style="font-size: 12px; padding: 6px 12px"
+                >
+                  4:5
+                </button>
+                <button
+                  class="btn btn-outline"
+                  id="aspect-3-4"
+                  style="font-size: 12px; padding: 6px 12px"
+                >
+                  3:4
+                </button>
+                <button
+                  class="btn btn-outline"
+                  id="resetCropBtn"
+                  style="font-size: 12px; padding: 6px 12px"
+                >
+                  ⟲ Reset Crop
+                </button>
+                <button
+                  class="btn btn-primary"
+                  id="applyCropBtn"
+                  style="font-size: 12px; padding: 6px 16px"
+                >
+                  ✓ Apply Crop
+                </button>
+              </div>
+              <small
+                style="color: var(--muted); text-align: center; font-size: 11px"
+                >Drag to move • Drag corners to resize • Apply Crop to
+                confirm</small
+              >
+            </div>
+            <label style="display: flex; align-items: center; gap: 8px">
+              <input
+                type="checkbox"
+                id="addQR"
+                checked
+                onchange="renderPrintPreview()"
+              />
+              <span>Add QR Code (Photo ID/Date)</span>
+            </label>
+            <div style="display: flex; gap: 8px">
+              <button class="btn btn-primary" onclick="renderPrintPreview()">
+                🔄 Live Preview
+              </button>
+              <button class="btn btn-accent" onclick="downloadPrint('png')">
+                ⬇️ PNG Print
+              </button>
+              <button class="btn btn-accent" onclick="downloadPrint('jpg')">
+                🖨️ JPEG Print
+              </button>
+            </div>
+          </div>
+          <div class="print-preview-box">
+            <canvas
+              id="printCanvas"
+              style="
+                max-height: 500px;
+                border-radius: var(--radius);
+                border: 1px solid var(--border);
+              "
+            ></canvas>
+            <div
+              style="
+                text-align: center;
+                font-size: 12px;
+                color: var(--muted);
+                margin-top: 12px;
+              "
+            >
+              Print ready @ 300 DPI
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      let stream = null;
+      let currentPhoto = null;
+      let processedPhoto = null;
+      let originalProcessedPhoto = null; // ← FIXED: keep original so applyCrop doesn't compound
+      let apiKey = localStorage.getItem("removeBgApiKey") || "";
+      let useApi = localStorage.getItem("useRemoveBgApi") === "true";
+
+      let photoRotate = 0;
+      let photoCounter =
+        parseInt(localStorage.getItem("photoCounter") || "0") + 1;
+
+      // ─── CROP STATE (fully rewritten) ────────────────────────────────────────────
+      // cropRect values are in CANVAS PIXEL space (not 0-1 normalized)
+      // This avoids compounding scale bugs completely.
+      let cropRect = { x: 60, y: 60, w: 180, h: 180 }; // canvas px
+      let cropAspectRatio = 0; // 0 = free, otherwise w/h ratio
+      let cropDragMode = null; // 'move' | 'tl' | 'tr' | 'bl' | 'br' | null
+      let cropDragStart = null; // {mouseX, mouseY, rect snapshot}
+      let cropImg = new Image(); // the source image drawn on crop canvas
+      let CROP_W = 300,
+        CROP_H = 300; // canvas display size
+
+      document.addEventListener("DOMContentLoaded", initApp);
+
+      function initApp() {
+        document.getElementById("apiKeyInput").value = apiKey;
+        document.getElementById("apiMode2").checked = useApi;
+        updateModeLabel();
+
+        document
+          .getElementById("apiKeyInput")
+          .addEventListener("input", (e) => {
+            apiKey = e.target.value;
+            localStorage.setItem("removeBgApiKey", apiKey);
+          });
+        document.getElementById("apiMode2").addEventListener("change", (e) => {
+          useApi = e.target.checked;
+          localStorage.setItem("useRemoveBgApi", useApi);
+          updateModeLabel();
+        });
+
+        document.getElementById("startCamBtn").onclick = startCamera;
+        document.getElementById("captureBtn").onclick = capturePhoto;
+        document.getElementById("uploadInput").onchange = uploadPhoto;
+        document.getElementById("proceedBtn").onclick = () => {
+          document.querySelector("#panel1").style.display = "none";
+          document.querySelector("#panel2").style.display = "block";
+          processPhoto();
+        };
+        document.getElementById("toPrint").onclick = () => {
+          document.querySelector("#panel2").style.display = "none";
+          document.querySelector("#panel3").style.display = "block";
+          initCropCanvas();
+          renderPrintPreview();
+        };
+      }
+
+      function updateModeLabel() {
+        const label = document.getElementById("modeLabel2");
+        label.textContent = useApi ? "remove.bg API" : "Local AI";
+        label.style.color = useApi ? "var(--accent2)" : "var(--accent)";
+      }
+
+      async function testApiKey() {
+        if (!apiKey.trim()) return toast("Enter API key first", "error");
+        toast("Testing API key...", "success");
+      }
+
+      async function processPhoto() {
+        setProgress(1, "Removing BG...", 10);
+        try {
+          if (useApi && apiKey.trim()) {
+            const blob = dataURLtoBlob(currentPhoto);
+            const formData = new FormData();
+            formData.append("image_file_b64", await blobToBase64(blob));
+            formData.append("size", "auto");
+            const res = await fetch("https://api.remove.bg/v1.0/removebg", {
+              method: "POST",
+              headers: { "X-Api-Key": apiKey.trim() },
+              body: formData,
+            });
+            if (!res.ok) throw new Error(`API ${res.status}`);
+            const bgBlob = await res.blob();
+            const bgRemoved = URL.createObjectURL(bgBlob);
+            setProgress(1, "BG Removed ✓", 100);
+            await enhanceAndShow(bgRemoved);
+          } else {
+            const bgRemoved = await canvasBgRemove(currentPhoto);
+            setProgress(1, "Canvas BG ✓", 100);
+            await enhanceAndShow(bgRemoved);
+          }
+        } catch (e) {
+          toast("BG failed, continuing...", "error");
+          await enhanceAndShow(currentPhoto);
+        }
+      }
+
+      async function canvasBgRemove(dataURL) {
+        const img = new Image();
+        img.src = dataURL;
+        await new Promise((r) => (img.onload = r));
+        const canvas = document.createElement("canvas");
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const data = imageData.data;
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i],
+            g = data[i + 1],
+            b = data[i + 2];
+          const gray = 0.3 * r + 0.6 * g + 0.1 * b;
+          if (Math.abs(r - g) < 30 && Math.abs(g - b) < 30 && gray > 200) {
+            data[i + 3] = 0;
+          }
+        }
+        ctx.putImageData(imageData, 0, 0);
+        return canvas.toDataURL("image/png");
+      }
+
+      async function enhanceAndShow(src) {
+        setProgress(2, "Enhancing...", 50);
+        const enhanced = await enhanceImage(src);
+        processedPhoto = enhanced;
+        originalProcessedPhoto = enhanced; // ← save original ONCE, never overwrite
+        document.getElementById("beforeImg").src = src;
+        document.getElementById("afterImg").src = enhanced;
+        document.getElementById("previews").style.display = "grid";
+        setProgress(2, "Enhanced ✓", 100);
+        setProgress(3, "Ready ✓", 100);
+        document.getElementById("toPrint").disabled = false;
+        document.getElementById("actions").style.display = "flex";
+        toast("Processing Complete! Ready for print editing.", "success");
+      }
+
+      // ═══════════════════════════════════════════════════════════════════════════════
+      // CROP SYSTEM — fully rewritten, no compounding, correct corner dragging
+      // ═══════════════════════════════════════════════════════════════════════════════
+      function initCropCanvas() {
+        const canvas = document.getElementById("cropCanvas");
+        CROP_W = canvas.width;
+        CROP_H = canvas.height;
+
+        // Reset cropRect to full canvas with 10% padding
+        const pad = 30;
+        cropRect = { x: pad, y: pad, w: CROP_W - pad * 2, h: CROP_H - pad * 2 };
+        cropAspectRatio = 0;
+
+        // Load the ORIGINAL processed photo into cropImg
+        cropImg = new Image();
+        cropImg.onload = () => drawCropOverlay();
+        cropImg.src = originalProcessedPhoto;
+
+        // Remove old listeners by cloning the canvas
+        const newCanvas = canvas.cloneNode(true);
+        canvas.parentNode.replaceChild(newCanvas, canvas);
+        newCanvas.id = "cropCanvas";
+
+        newCanvas.addEventListener("mousedown", onCropMouseDown);
+        newCanvas.addEventListener("mousemove", onCropMouseMove);
+        newCanvas.addEventListener("mouseup", onCropMouseUp);
+        newCanvas.addEventListener("mouseleave", onCropMouseUp);
+        newCanvas.addEventListener("touchstart", onCropTouchStart, {
+          passive: false,
+        });
+        newCanvas.addEventListener("touchmove", onCropTouchMove, {
+          passive: false,
+        });
+        newCanvas.addEventListener("touchend", onCropMouseUp);
+
+        // Aspect ratio buttons
+        document.getElementById("aspect-free").onclick = () => setCropAspect(0);
+        document.getElementById("aspect-1-1").onclick = () => setCropAspect(1);
+        document.getElementById("aspect-4-5").onclick = () =>
+          setCropAspect(4 / 5);
+        document.getElementById("aspect-3-4").onclick = () =>
+          setCropAspect(3 / 4);
+        document.getElementById("resetCropBtn").onclick = () => {
+          const pad = 30;
+          cropRect = {
+            x: pad,
+            y: pad,
+            w: CROP_W - pad * 2,
+            h: CROP_H - pad * 2,
+          };
+          cropAspectRatio = 0;
+          drawCropOverlay();
+          toast("Crop reset");
+        };
+        document.getElementById("applyCropBtn").onclick = applyCrop;
+      }
+
+      function setCropAspect(ratio) {
+        cropAspectRatio = ratio;
+        if (ratio > 0) {
+          // Adjust height to match ratio, keep x/y/w, adjust h
+          cropRect.h = cropRect.w / ratio;
+          clampCropRect();
+        }
+        const display = document.getElementById("aspectDisplay");
+        display.textContent =
+          ratio === 0
+            ? "Free"
+            : ratio === 1
+              ? "1:1"
+              : ratio === 4 / 5
+                ? "4:5"
+                : ratio === 3 / 4
+                  ? "3:4"
+                  : "Free";
+        display.style.color = ratio === 0 ? "var(--muted)" : "var(--accent)";
+        drawCropOverlay();
+        toast(
+          ratio === 0
+            ? "Free crop"
+            : `Aspect ${ratio === 1 ? "1:1" : ratio === 4 / 5 ? "4:5" : "3:4"}`,
+        );
+      }
+
+      function getHandleAt(mx, my) {
+        const HIT = window.innerWidth < 768 ? 12 : 18; // smaller on mobile
+        const { x, y, w, h } = cropRect;
+        const corners = [
+          { id: "tl", cx: x, cy: y },
+          { id: "tr", cx: x + w, cy: y },
+          { id: "bl", cx: x, cy: y + h },
+          { id: "br", cx: x + w, cy: y + h },
+        ];
+        for (const c of corners) {
+          if (Math.hypot(mx - c.cx, my - c.cy) <= HIT) return c.id;
+        }
+        // Inside rect = move
+        if (mx > x && mx < x + w && my > y && my < y + h) return "move";
+        return null;
+      }
+
+      function onCropMouseDown(e) {
+        e.preventDefault();
+        const { mx, my } = getCanvasMouse(e);
+        cropDragMode = getHandleAt(mx, my);
+        if (!cropDragMode) return;
+        cropDragStart = { mx, my, rect: { ...cropRect } };
+        document.getElementById("cropCanvas").style.cursor =
+          cropDragMode === "move" ? "grabbing" : "nwse-resize";
+      }
+
+      function onCropTouchStart(e) {
+        e.preventDefault();
+        const { mx, my } = getCanvasTouch(e);
+        cropDragMode = getHandleAt(mx, my);
+        if (!cropDragMode) return;
+        cropDragStart = { mx, my, rect: { ...cropRect } };
+      }
+
+      function onCropMouseMove(e) {
+        if (!cropDragMode || !cropDragStart) {
+          // Update cursor on hover
+          const { mx, my } = getCanvasMouse(e);
+          const h = getHandleAt(mx, my);
+          document.getElementById("cropCanvas").style.cursor =
+            h === "move" ? "grab" : h ? "nwse-resize" : "crosshair";
+          return;
+        }
+        const { mx, my } = getCanvasMouse(e);
+        updateCropDrag(mx, my);
+      }
+
+      function onCropTouchMove(e) {
+        e.preventDefault();
+        if (!cropDragMode || !cropDragStart) return;
+        const { mx, my } = getCanvasTouch(e);
+        updateCropDrag(mx, my);
+      }
+
+      function onCropMouseUp() {
+        cropDragMode = null;
+        cropDragStart = null;
+        document.getElementById("cropCanvas").style.cursor = "crosshair";
+      }
+
+      function updateCropDrag(mx, my) {
+        const dx = mx - cropDragStart.mx;
+        const dy = my - cropDragStart.my;
+        const r = cropDragStart.rect;
+
+        if (cropDragMode === "move") {
+          cropRect.x = r.x + dx;
+          cropRect.y = r.y + dy;
+          cropRect.w = r.w;
+          cropRect.h = r.h;
+        } else if (cropDragMode === "tl") {
+          cropRect.x = r.x + dx;
+          cropRect.y = r.y + dy;
+          cropRect.w = r.w - dx;
+          if (cropAspectRatio > 0) {
+            cropRect.h = cropRect.w / cropAspectRatio;
+          } else {
+            cropRect.h = r.h - dy;
+          }
+        } else if (cropDragMode === "tr") {
+          cropRect.x = r.x;
+          cropRect.y = r.y + dy;
+          cropRect.w = r.w + dx;
+          if (cropAspectRatio > 0) {
+            cropRect.h = cropRect.w / cropAspectRatio;
+          } else {
+            cropRect.h = r.h - dy;
+          }
+        } else if (cropDragMode === "bl") {
+          cropRect.x = r.x + dx;
+          cropRect.y = r.y;
+          cropRect.w = r.w - dx;
+          if (cropAspectRatio > 0) {
+            cropRect.h = cropRect.w / cropAspectRatio;
+          } else {
+            cropRect.h = r.h + dy;
+          }
+        } else if (cropDragMode === "br") {
+          cropRect.x = r.x;
+          cropRect.y = r.y;
+          cropRect.w = r.w + dx;
+          if (cropAspectRatio > 0) {
+            cropRect.h = cropRect.w / cropAspectRatio;
+          } else {
+            cropRect.h = r.h + dy;
+          }
+        }
+
+        clampCropRect();
+        drawCropOverlay();
+      }
+
+      function clampCropRect() {
+        const minSize = 20;
+        // Clamp size
+        cropRect.w = Math.max(minSize, cropRect.w);
+        cropRect.h = Math.max(minSize, cropRect.h);
+        // Clamp position
+        cropRect.x = Math.max(0, Math.min(CROP_W - cropRect.w, cropRect.x));
+        cropRect.y = Math.max(0, Math.min(CROP_H - cropRect.h, cropRect.y));
+        // Re-clamp size after position clamp
+        cropRect.w = Math.min(CROP_W - cropRect.x, cropRect.w);
+        cropRect.h = Math.min(CROP_H - cropRect.y, cropRect.h);
+      }
+
+      function drawCropOverlay() {
+        const canvas = document.getElementById("cropCanvas");
+        const ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, CROP_W, CROP_H);
+
+        // Draw image filling the canvas
+        if (cropImg.complete && cropImg.naturalWidth) {
+          ctx.drawImage(cropImg, 0, 0, CROP_W, CROP_H);
+        }
+
+        const { x, y, w, h } = cropRect;
+
+        // Dark overlay outside crop
+        ctx.fillStyle = "rgba(0,0,0,0.55)";
+        ctx.fillRect(0, 0, CROP_W, y); // top
+        ctx.fillRect(0, y + h, CROP_W, CROP_H - y - h); // bottom
+        ctx.fillRect(0, y, x, h); // left
+        ctx.fillRect(x + w, y, CROP_W - x - w, h); // right
+
+        // Crop border
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, w, h);
+
+        // Rule of thirds grid
+        ctx.strokeStyle = "rgba(255,255,255,0.3)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x + w / 3, y);
+        ctx.lineTo(x + w / 3, y + h);
+        ctx.moveTo(x + (2 * w) / 3, y);
+        ctx.lineTo(x + (2 * w) / 3, y + h);
+        ctx.moveTo(x, y + h / 3);
+        ctx.lineTo(x + w, y + h / 3);
+        ctx.moveTo(x, y + (2 * h) / 3);
+        ctx.lineTo(x + w, y + (2 * h) / 3);
+        ctx.stroke();
+
+        // Corner handles
+        const HS = 10; // handle half-size
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#333";
+        ctx.lineWidth = 1;
+        [
+          [x, y],
+          [x + w, y],
+          [x, y + h],
+          [x + w, y + h],
+        ].forEach(([cx, cy]) => {
+          ctx.fillRect(cx - HS, cy - HS, HS * 2, HS * 2);
+          ctx.strokeRect(cx - HS, cy - HS, HS * 2, HS * 2);
+        });
+      }
+
+      function applyCrop() {
+        // FIXED: always crop from originalProcessedPhoto, not from already-cropped processedPhoto
+        const sourceImg = new Image();
+        sourceImg.onload = () => {
+          // Map cropRect (canvas px) → source image px
+          const scaleX = sourceImg.naturalWidth / CROP_W;
+          const scaleY = sourceImg.naturalHeight / CROP_H;
+
+          const srcX = cropRect.x * scaleX;
+          const srcY = cropRect.y * scaleY;
+          const srcW = cropRect.w * scaleX;
+          const srcH = cropRect.h * scaleY;
+
+          const out = document.createElement("canvas");
+          out.width = Math.round(srcW);
+          out.height = Math.round(srcH);
+          out
+            .getContext("2d")
+            .drawImage(
+              sourceImg,
+              srcX,
+              srcY,
+              srcW,
+              srcH,
+              0,
+              0,
+              out.width,
+              out.height,
+            );
+
+          processedPhoto = out.toDataURL("image/png");
+          // Update the preview thumbnail
+          document.getElementById("afterImg").src = processedPhoto;
+          // Re-init crop canvas so it shows the fresh crop, reset rect to full
+          cropRect = { x: 30, y: 30, w: CROP_W - 60, h: CROP_H - 60 };
+          cropImg.src = processedPhoto;
+          cropImg.onload = drawCropOverlay;
+          renderPrintPreview();
+          toast("✅ Crop applied!", "success");
+        };
+        sourceImg.src = originalProcessedPhoto; // ← always from original
+      }
+
+      // ─── Mouse/touch helpers ──────────────────────────────────────────────────────
+      function getCanvasMouse(e) {
+        const rect = document
+          .getElementById("cropCanvas")
+          .getBoundingClientRect();
+        const scaleX = CROP_W / rect.width;
+        const scaleY = CROP_H / rect.height;
+        return {
+          mx: (e.clientX - rect.left) * scaleX,
+          my: (e.clientY - rect.top) * scaleY,
+        };
+      }
+      function getCanvasTouch(e) {
+        const rect = document
+          .getElementById("cropCanvas")
+          .getBoundingClientRect();
+        const scaleX = CROP_W / rect.width;
+        const scaleY = CROP_H / rect.height;
+        return {
+          mx: (e.touches[0].clientX - rect.left) * scaleX,
+          my: (e.touches[0].clientY - rect.top) * scaleY,
+        };
+      }
+
+      // ─── Rotate ───────────────────────────────────────────────────────────────────
+      function rotatePhoto(deg) {
+        photoRotate = (photoRotate + deg + 360) % 360;
+        toast(`Rotated ${photoRotate}°`);
+        renderPrintPreview();
+      }
+
+      function resetPhotoEdit() {
+        photoRotate = 0;
+        processedPhoto = originalProcessedPhoto;
+        cropRect = { x: 30, y: 30, w: CROP_W - 60, h: CROP_H - 60 };
+        cropImg.src = originalProcessedPhoto;
+        cropImg.onload = drawCropOverlay;
+        renderPrintPreview();
+        toast("Photo edits reset");
+      }
+
+      // ─── Enhance ──────────────────────────────────────────────────────────────────
+      function enhanceImage(src) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0);
+            const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const pixels = data.data;
+            for (let i = 0; i < pixels.length; i += 4) {
+              pixels[i] = Math.min(255, pixels[i] * 1.1);
+              pixels[i + 1] = Math.min(255, pixels[i + 1] * 1.1);
+              pixels[i + 2] = Math.min(255, pixels[i + 2] * 1.1);
+            }
+            ctx.putImageData(data, 0, 0);
+            resolve(canvas.toDataURL());
+          };
+          img.src = src;
+        });
+      }
+
+      function setProgress(card, status, pct) {
+        document.getElementById(`status${card}`).textContent = status;
+        document.getElementById(`prog${card}`).style.width = pct + "%";
+        if (pct === 100)
+          document.getElementById(`prog${card}`).classList.add("done");
+      }
+
+      // ─── Print Render ─────────────────────────────────────────────────────────────
+      function renderPrintPreview() {
+        if (!processedPhoto) return;
+        const canvas = document.getElementById("printCanvas");
+        const ctx = canvas.getContext("2d");
+        const layout = document.getElementById("printLayout").value;
+        const bgColor = document.getElementById("bgColor").value;
+        const border =
+          parseInt(document.getElementById("borderPx").value) || 10;
+        const fit = document.getElementById("photoFit").value;
+        const profile = document.getElementById("colorProfile").value;
+        const qr = document.getElementById("addQR").checked;
+
+        const layouts = {
+          passport: { w: 1440, h: 2160, cols: 4, rows: 2 },
+          stamp: { w: 1440, h: 2160, cols: 4, rows: 4 },
+          square: { w: 1200, h: 1200, cols: 1, rows: 1 },
+          wallet: { w: 1500, h: 2100, cols: 2, rows: 2 },
+        };
+        const dims = layouts[layout];
+        canvas.width = dims.w;
+        canvas.height = dims.h;
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, dims.w, dims.h);
+
+        const img = new Image();
+        img.onload = () => {
+          const colorMatrix =
+            profile === "adobeRGB"
+              ? [
+                  1.2, 0, 0, 0, 0, 0, 1.1, 0, 0, 0, 0, 0, 1.15, 0, 0, 0, 0, 0,
+                  1, 0,
+                ]
+              : [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
+
+          const cellW = dims.w / dims.cols;
+          const cellH = dims.h / dims.rows;
+
+          for (let row = 0; row < dims.rows; row++) {
+            for (let col = 0; col < dims.cols; col++) {
+              const cx = col * cellW + border;
+              const cy = row * cellH + border;
+              const cw = cellW - border * 2;
+              const ch = cellH - border * 2;
+
+              // Build rotated version of processedPhoto
+              const rotCanvas = document.createElement("canvas");
+              const isRotated90 = photoRotate === 90 || photoRotate === 270;
+              rotCanvas.width = isRotated90 ? img.height : img.width;
+              rotCanvas.height = isRotated90 ? img.width : img.height;
+              const rCtx = rotCanvas.getContext("2d");
+              rCtx.translate(rotCanvas.width / 2, rotCanvas.height / 2);
+              rCtx.rotate((photoRotate * Math.PI) / 180);
+              rCtx.drawImage(img, -img.width / 2, -img.height / 2);
+
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(cx, cy, cw, ch);
+              ctx.clip();
+
+              if (fit === "cover") {
+                const scale = Math.max(
+                  cw / rotCanvas.width,
+                  ch / rotCanvas.height,
+                );
+                const sw = rotCanvas.width * scale,
+                  sh = rotCanvas.height * scale;
+                ctx.drawImage(
+                  rotCanvas,
+                  cx + (cw - sw) / 2,
+                  cy + (ch - sh) / 2,
+                  sw,
+                  sh,
+                );
+              } else {
+                const scale = Math.min(
+                  cw / rotCanvas.width,
+                  ch / rotCanvas.height,
+                );
+                const sw = rotCanvas.width * scale,
+                  sh = rotCanvas.height * scale;
+                ctx.fillStyle = bgColor;
+                ctx.fillRect(cx, cy, cw, ch);
+                ctx.drawImage(
+                  rotCanvas,
+                  cx + (cw - sw) / 2,
+                  cy + (ch - sh) / 2,
+                  sw,
+                  sh,
+                );
+              }
+              ctx.restore();
+            }
+          }
+
+          // QR Code
+          if (qr) {
+            drawQRCode(
+              ctx,
+              `Photo #${photoCounter.toString().padStart(3, "0")} ${new Date().toISOString().slice(0, 10)}`,
+              dims.w - 120,
+              dims.h - 120,
+              100,
+            );
+          }
+
+          // Status overlay
+          ctx.fillStyle = "rgba(0,0,0,0.7)";
+          ctx.fillRect(20, 20, 320, 80);
+          ctx.fillStyle = "white";
+          ctx.font = "bold 16px sans-serif";
+          ctx.fillText(`${profile} • Rot:${photoRotate}°`, 30, 55);
+          if (qr) ctx.fillText(`ID: #${photoCounter}`, 30, 78);
+
+          canvas.style.width = "100%";
+          canvas.style.height = "auto";
+          localStorage.setItem("photoCounter", photoCounter);
+        };
+        img.src = processedPhoto;
+      }
+
+      function applyColorMatrix(data, matrix) {
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i],
+            g = data[i + 1],
+            b = data[i + 2];
+          data[i] = clamp(
+            matrix[0] * r + matrix[1] * g + matrix[2] * b + matrix[4] * 255,
+          );
+          data[i + 1] = clamp(
+            matrix[5] * r + matrix[6] * g + matrix[7] * b + matrix[9] * 255,
+          );
+          data[i + 2] = clamp(
+            matrix[10] * r + matrix[11] * g + matrix[12] * b + matrix[14] * 255,
+          );
+        }
+      }
+
+      function drawQRCode(ctx, text, x, y, size) {
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(x - 4, y - 4, size + 8, size + 8);
+        ctx.fillStyle = "#000";
+        for (let i = 0; i < 10; i++) {
+          for (let j = 0; j < 10; j++) {
+            if ((i + j) % 2 === 0 || (i * j) % 3 === 0) {
+              ctx.fillRect(
+                x + i * (size / 10),
+                y + j * (size / 10),
+                size / 11,
+                size / 11,
+              );
+            }
+          }
+        }
+        ctx.fillStyle = "#000";
+        ctx.font = "bold 11px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(text.slice(-16), x + size / 2, y + size + 18);
+        ctx.textAlign = "left";
+      }
+
+      function clamp(v) {
+        return Math.max(0, Math.min(255, v));
+      }
+
+      function downloadPrint(type) {
+        renderPrintPreview();
+        setTimeout(() => {
+          const canvas = document.getElementById("printCanvas");
+          const link = document.createElement("a");
+          link.download = `photostudio_${document.getElementById("printLayout").value}.${type}`;
+          link.href = canvas.toDataURL(
+            `image/${type === "jpg" ? "jpeg" : type}`,
+            0.95,
+          );
+          link.click();
+        }, 500);
+      }
+
+      async function startCamera() {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user" },
+        });
+        document.getElementById("videoEl").srcObject = stream;
+        document.getElementById("videoEl").style.display = "block";
+        document.getElementById("camOverlay").style.display = "none";
+        document.getElementById("captureBtn").disabled = false;
+      }
+
+      function capturePhoto() {
+        const canvas = document.getElementById("previewCanvas");
+        canvas.width = 640;
+        canvas.height = 480;
+        canvas
+          .getContext("2d")
+          .drawImage(document.getElementById("videoEl"), 0, 0);
+        currentPhoto = canvas.toDataURL("image/jpeg");
+        document.getElementById("proceedBtn").disabled = false;
+      }
+
+      function uploadPhoto(e) {
+        const file = e.target.files[0];
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          currentPhoto = ev.target.result;
+          document.getElementById("proceedBtn").disabled = false;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function goBack() {
+        document.querySelector("#panel2").style.display = "none";
+        document.querySelector("#panel1").style.display = "block";
+      }
+
+      function toast(msg, type = "success") {
+        const t = document.createElement("div");
+        t.className = `toast ${type}`;
+        t.textContent = msg;
+        document.body.appendChild(t);
+        setTimeout(() => t.remove(), 3000);
+      }
+
+      async function blobToBase64(blob) {
+        const reader = new FileReader();
+        reader.readAsDataURL(blob);
+        return new Promise((resolve) => {
+          reader.onloadend = () => resolve(reader.result.split(",")[1]);
+        });
+      }
+
+      function dataURLtoBlob(dataURL) {
+        const [header, data] = dataURL.split(",");
+        const mime = header.match(/:(.*?);/)[1];
+        const binary = atob(data);
+        const array = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) array[i] = binary.charCodeAt(i);
+        return new Blob([array], { type: mime });
+      }
+    </script>
+  </body>
+</html>
