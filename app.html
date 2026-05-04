@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PhotoStudio Pro — API Ready</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="app.css">
+  </head>
+  <body>
+    <!-- Full HTML body content from photo_studio_v2_api.html - extracted: header, main with all panels (panel1 capture, panel2 process, panel3 print), all elements -->
+    <header>
+      <div class="logo">
+        <div class="logo-dot"></div>
+        PHOTOSTUDIO PRO
+      </div>
+      <div class="badge">⚡ API + Local Ready</div>
+    </header>
+      <main>
+      <div class="steps">
+        <div class="step active" id="step1">
+          <div class="step-num">1</div>
+          Capture
+        </div>
+        <div class="step-line" id="line1"></div>
+        <div class="step" id="step2">
+          <div class="step-num">2</div>
+          Process
+        </div>
+        <div class="step-line" id="line2"></div>
+        <div class="step" id="step3">
+          <div class="step-num">3</div>
+          Print
+        </div>
+      </div>
+
+      <div class="panel active" id="panel1">
+        <div class="api-settings" style="margin-bottom: 24px">
+          <div class="section-title" style="font-size: 20px">
+            Background Removal Mode
+          </div>
+          <div class="api-toggle">
+            <label class="toggle-switch">
+              <input type="checkbox" id="apiMode" />
+              <div class="toggle-knob"></div>
+            </label>
+            <span id="modeLabel">Local AI</span>
+          </div>
+          <input
+            type="password"
+            id="apiKeyInput"
+            class="api-key-input"
+            placeholder="remove.bg API Key"
+          />
+          <button class="api-test-btn" onclick="testApiKey()">Test Key</button>
+        </div>
+        <div class="capture-area">
+          <div>
+            <div class="camera-box" id="cameraBox">
+              <div class="cam-overlay" id="camOverlay">
+                <svg
+                  width="48"
+                  height="48"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+                  />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+                <span style="font-size: 13px">Camera preview here</span>
+              </div>
+              <div
+                class="cam-guides"
+                id="camGuides"
+                style="display: none"
+              ></div>
+              <video
+                id="videoEl"
+                autoplay
+                playsinline
+                style="display: none; transform: scaleX(-1)"
+              ></video>
+              <canvas id="previewCanvas" style="display: none"></canvas>
+            </div>
+            <div
+              style="
+                margin-top: 8px;
+                text-align: center;
+                font-size: 12px;
+                color: var(--muted);
+              "
+            >
+              Position face in center • Good lighting helps
+            </div>
+          </div>
+          <div class="controls-box">
+            <div class="section-title">Take Photo</div>
+            <div class="section-sub">Use camera or upload</div>
+            <button class="btn btn-primary" id="startCamBtn">
+              📷 Start Camera
+            </button>
+            <button class="btn btn-accent" id="captureBtn" disabled>
+              📸 Capture
+            </button>
+            <div class="divider">or upload</div>
+            <label class="file-input-label">
+              📁 Upload Photo
+              <input type="file" id="uploadInput" accept="image/*" />
+            </label>
+            <button class="btn btn-accent" id="proceedBtn" disabled>
+              Process →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel2" style="display: none">
+        <div class="api-settings">
+          <div
+            class="section-title"
+            style="font-size: 18px; margin-bottom: 12px"
+          >
+            Background Removal
+          </div>
+          <div class="api-toggle">
+            <label class="toggle-switch">
+              <input type="checkbox" id="apiMode" />
+              <div class="toggle-knob"></div>
+            </label>
+            <span id="modeLabel">Local AI</span>
+          </div>
+          <input
+            type="password"
+            id="apiKeyInput"
+            class="api-key-input"
+            placeholder="remove.bg API Key (optional)"
+          />
+          <button class="api-test-btn" onclick="testApiKey()">Test Key</button>
+          <small style="color: var(--muted); display: block; margin-top: 4px"
+            >Get free key:
+            <a
+              href="https://remove.bg/api"
+              target="_blank"
+              style="color: var(--accent)"
+              >remove.bg/api</a
+            ></small
+          >
+        </div>
+
+        <div class="process-grid">
+          <div class="process-card" id="card1">
+            <div class="card-header">
+              <div class="card-icon">✂️</div>
+              <div class="card-status" id="status1">Waiting</div>
+            </div>
+            <div class="card-title" id="title1">Background Removal</div>
+            <div class="card-desc" id="desc1">remove.bg API or Local</div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="prog1"></div>
+            </div>
+          </div>
+          <div class="process-card" id="card2">
+            <div class="card-header">
+              <div class="card-icon">✨</div>
+              <div class="card-status" id="status2">Waiting</div>
+            </div>
+            <div class="card-title">Enhance</div>
+            <div class="card-desc">AI levels + sharpen</div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="prog2"></div>
+            </div>
+          </div>
+          <div class="process-card" id="card3">
+            <div class="card-header">
+              <div class="card-icon">🖨️</div>
+              <div class="card-status" id="status3">Waiting</div>
+            </div>
+            <div class="card-title">Print Layout</div>
+            <div class="card-desc">4×4" 300 DPI ready</div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="prog3"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="preview-row" style="display: none" id="previews">
+          <div>
+            <div class="preview-label">Before</div>
+            <img class="preview-img" id="beforeImg" />
+          </div>
+          <div>
+            <div class="preview-label">After</div>
+            <img class="preview-img" id="afterImg" />
+          </div>
+        </div>
+        <div
+          style="display: flex; gap: 12px; margin-top: 24px"
+          id="actions"
+          style="display: none"
+        >
+          <button class="btn btn-outline" onclick="goBack()" style="flex: 1">
+            ← Retake
+          </button>
+          <button class="btn btn-accent" id="toPrint" style="flex: 2" disabled>
+            Print →
+          </button>
+        </div>
+      </div>
+
+      <div class="panel" id="panel3" style="display: none">
+        <div class="print-options">
+          <div class="options-card">
+            <div class="section-title">Print Settings</div>
+            <label
+              >Background
+              <input
+                type="color"
+                id="bgColor"
+                value="#ffffff"
+                style="margin-left: 8px"
+            /></label>
+            <label
+              >Layout
+              <select id="printLayout" onchange="renderPrintPreview()">
+                <option value="passport">Passport (4×6", 8 photos)</option>
+                <option value="stamp">Stamp (4×6", 16 photos)</option>
+                <option value="square">Square (4×4", 1 photo)</option>
+                <option value="wallet">Wallet (5×7", 4 photos)</option>
+              </select>
+            </label>
+            <label
+              >Border
+              <input
+                type="range"
+                id="borderPx"
+                min="0"
+                max="50"
+                value="10"
+                onchange="renderPrintPreview()"
+            /></label>
+            <label
+              >Photo Fit
+              <select id="photoFit" onchange="renderPrintPreview()">
+                <option value="cover">Fill/Crop</option>
+                <option value="contain">Fit Full</option>
+              </select>
+            </label>
+            <label
+              >Color Profile
+              <select id="colorProfile" onchange="renderPrintPreview()">
+                <option value="sRGB">sRGB (Web/Digital)</option>
+                <option value="adobeRGB">Adobe RGB (Print Pro)</option>
+              </select>
+            </label>
+            <label style="font-weight: 600">Live Photo Edit</label>
+            <div style="display: flex; gap: 8px; margin-bottom: 12px">
+              <button
+                class="btn btn-outline"
+                onclick="rotatePhoto(-90)"
+                title="Rotate CCW"
+              >
+                ↺
+              </button>
+              <button
+                class="btn btn-outline"
+                onclick="rotatePhoto(90)"
+                title="Rotate CW"
+              >
+                ↻
+              </button>
+              <button
+                class="btn btn-outline"
+                onclick="resetPhotoEdit()"
+                title="Reset"
+              >
+                ⟲
+              </button>
+            </div>
+            <div
+              class="crop-container"
+              style="
+                position: relative;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+                touch-action: none;
+                overflow: hidden;
+              "
+            >
+              <canvas
+                id="cropCanvas"
+                width="300"
+                height="300"
+                style="
+                  border: 2px solid var(--accent2);
+                  border-radius: 12px;
+                  cursor: crosshair;
+                  max-width: 100%;
+                  touch-action: none;
+                "
+              ></canvas>
+              <div
+                style="
+                  display: flex;
+                  gap: 8px;
+                  justify-content: center;
+                  flex-wrap: wrap;
+                "
+              >
+                <span
+                  id="aspectDisplay"
+                  style="
+                    font-size: 12px;
+                    padding: 6px 12px;
+                    color: var(--muted);
+                    font-weight: 500;
+                    white-space: nowrap;
+                  "
+                  >Free</span
+                >
+                <button
+                  class="btn btn-outline"
+                  id="aspect-free"
+                  style="font-size: 12px; padding: 6px 12px"
+                >
+                  Free
+                </button>
+                <button
+                  class="btn btn-outline"
+                  id="aspect-1-1"
+                  style="font-size: 12px; padding: 6px 12px"
+                >
+                  1:1
+                </button>
+                <button
+                  class="btn btn-outline"
+                  id="aspect-4-5"
+                  style="font-size: 12px; padding: 6px 12px"
+                >
+                  4:5
+                </button>
+                <button
+                  class="btn btn-outline"
+                  id="aspect-3-4"
+                  style="font-size: 12px; padding: 6px 12px"
+                >
+                  3:4
+                </button>
+                <button
+                  class="btn btn-outline"
+                  id="resetCropBtn"
+                  style="font-size: 12px; padding: 6px 12px"
+                >
+                  ⟲ Reset Crop
+                </button>
+                <button
+                  class="btn btn-primary"
+                  id="applyCropBtn"
+                  style="font-size: 12px; padding: 6px 16px"
+                >
+                  ✓ Apply Crop
+                </button>
+              </div>
+              <small
+                style="color: var(--muted); text-align: center; font-size: 11px"
+                >Drag to move • Drag corners to resize • Apply Crop to
+                confirm</small
+              >
+            </div>
+            <label style="display: flex; align-items: center; gap: 8px">
+              <input
+                type="checkbox"
+                id="addQR"
+                checked
+                onchange="renderPrintPreview()"
+              />
+              <span>Add QR Code (Photo ID/Date)</span>
+            </label>
+            <div style="display: flex; gap: 8px">
+              <button class="btn btn-primary" onclick="renderPrintPreview()">
+                🔄 Live Preview
+              </button>
+              <button class="btn btn-accent" onclick="downloadPrint('png')">
+                ⬇️ PNG Print
+              </button>
+              <button class="btn btn-accent" onclick="downloadPrint('jpg')">
+                🖨️ JPEG Print
+              </button>
+            </div>
+          </div>
+          <div class="print-preview-box">
+            <canvas
+              id="printCanvas"
+              style="
+                max-height: 500px;
+                border-radius: var(--radius);
+                border: 1px solid var(--border);
+              "
+            ></canvas>
+            <div
+              style="
+                text-align: center;
+                font-size: 12px;
+                color: var(--muted);
+                margin-top: 12px;
+              "
+            >
+              Print ready @ 300 DPI
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>

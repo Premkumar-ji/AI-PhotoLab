@@ -704,14 +704,14 @@
           </div>
           <div class="api-toggle">
             <label class="toggle-switch">
-              <input type="checkbox" id="apiMode1" />
+              <input type="checkbox" id="apiMode" />
               <div class="toggle-knob"></div>
             </label>
-            <span id="modeLabel1">Local AI</span>
+            <span id="modeLabel">Local AI</span>
           </div>
           <input
             type="password"
-            id="apiKeyInput1"
+            id="apiKeyInput"
             class="api-key-input"
             placeholder="remove.bg API Key"
           />
@@ -798,11 +798,11 @@
           </div>
           <input
             type="password"
-            id="apiKeyInput"
+            id="apiKeyInput2"
             class="api-key-input"
             placeholder="remove.bg API Key (optional)"
           />
-          <button class="api-test-btn" onclick="testApiKey()">Test Key</button>
+          <button class="api-test-btn" onclick="testApiKey2()">Test Key</button>
           <small style="color: var(--muted); display: block; margin-top: 4px"
             >Get free key:
             <a
@@ -861,9 +861,8 @@
           </div>
         </div>
         <div
-          style="display: flex; gap: 12px; margin-top: 24px"
+          style="display: none; gap: 12px; margin-top: 24px"
           id="actions"
-          style="display: none"
         >
           <button class="btn btn-outline" onclick="goBack()" style="flex: 1">
             ← Retake
@@ -1106,19 +1105,42 @@
 
       function initApp() {
         document.getElementById("apiKeyInput").value = apiKey;
+        document.getElementById("apiKeyInput2").value = apiKey;
+        document.getElementById("apiMode").checked = useApi;
         document.getElementById("apiMode2").checked = useApi;
         updateModeLabel();
+        
+        // Debug log
+        console.log("App initialized - useApi:", useApi, "apiKey:", apiKey.substring(0, 10) + (apiKey.length > 10 ? "***" : ""));
 
         document
           .getElementById("apiKeyInput")
           .addEventListener("input", (e) => {
             apiKey = e.target.value;
             localStorage.setItem("removeBgApiKey", apiKey);
+            document.getElementById("apiKeyInput2").value = apiKey;
+            console.log("API Key updated:", apiKey.substring(0, 10) + (apiKey.length > 10 ? "***" : ""));
           });
-        document.getElementById("apiMode2").addEventListener("change", (e) => {
+        document.getElementById("apiKeyInput2")
+          .addEventListener("input", (e) => {
+            apiKey = e.target.value;
+            localStorage.setItem("removeBgApiKey", apiKey);
+            document.getElementById("apiKeyInput").value = apiKey;
+            console.log("API Key updated:", apiKey.substring(0, 10) + (apiKey.length > 10 ? "***" : ""));
+          });
+        document.getElementById("apiMode").addEventListener("change", (e) => {
           useApi = e.target.checked;
+          document.getElementById("apiMode2").checked = useApi;
           localStorage.setItem("useRemoveBgApi", useApi);
           updateModeLabel();
+          console.log("API Mode toggled - useApi:", useApi);
+        });
+        document.getElementById("apiMode2").addEventListener("change", (e) => {
+          useApi = e.target.checked;
+          document.getElementById("apiMode").checked = useApi;
+          localStorage.setItem("useRemoveBgApi", useApi);
+          updateModeLabel();
+          console.log("API Mode toggled - useApi:", useApi);
         });
 
         document.getElementById("startCamBtn").onclick = startCamera;
@@ -1138,15 +1160,59 @@
       }
 
       function updateModeLabel() {
-        const label = document.getElementById("modeLabel2");
+        const label = document.getElementById("modeLabel");
+        const label2 = document.getElementById("modeLabel2");
         label.textContent = useApi ? "remove.bg API" : "Local AI";
         label.style.color = useApi ? "var(--accent2)" : "var(--accent)";
+        if (label2) {
+          label2.textContent = useApi ? "remove.bg API" : "Local AI";
+          label2.style.color = useApi ? "var(--accent2)" : "var(--accent)";
+        }
       }
 
       async function testApiKey() {
-        if (!apiKey.trim()) return toast("Enter API key first", "error");
-        toast("Testing API key...", "success");
+        await testApiKeyImpl();
       }
+
+      async function testApiKey2() {
+        await testApiKeyImpl();
+      }
+
+      async function testApiKeyImpl() {
+        if (!apiKey.trim()) return toast("Enter API key first", "error");
+        toast("Testing API key...", "info");
+        try {
+          // Create a minimal valid PNG for testing
+          const pngData = [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 31, 21, 196, 137, 0, 0, 0, 10, 73, 68, 65, 84, 120, 156, 99, 0, 1, 0, 0, 5, 0, 1, 13, 10, 45, 181, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130];
+          const testBlob = new Blob([new Uint8Array(pngData)], { type: "image/png" });
+          const formData = new FormData();
+          formData.append("image_file", testBlob);
+          formData.append("size", "auto");
+          
+          console.log("Testing API key:", apiKey.substring(0, 10) + "***");
+          const res = await fetch("https://api.remove.bg/v1.0/removebg", {
+            method: "POST",
+            headers: { "X-Api-Key": apiKey.trim() },
+            body: formData,
+          });
+          
+          if (res.ok) {
+            toast("✅ API key is valid!", "success");
+          } else if (res.status === 403) {
+            toast("❌ API key invalid - Check remove.bg/api for your key", "error");
+          } else if (res.status === 402) {
+            toast("❌ Insufficient credits on remove.bg account", "error");
+          } else {
+            const errorText = await res.text();
+            toast(`❌ API error ${res.status}: ${errorText.substring(0, 50)}`, "error");
+          }
+        } catch (e) {
+          console.error("API test error:", e);
+          toast("❌ Network error: Check connection and CORS. Use local AI mode if issues persist.", "error");
+        }
+      }
+
+      let blobUrls = [];
 
       async function processPhoto() {
         setProgress(1, "Removing BG...", 10);
@@ -1154,16 +1220,23 @@
           if (useApi && apiKey.trim()) {
             const blob = dataURLtoBlob(currentPhoto);
             const formData = new FormData();
-            formData.append("image_file_b64", await blobToBase64(blob));
+            formData.append("image_file", blob);
             formData.append("size", "auto");
+            
             const res = await fetch("https://api.remove.bg/v1.0/removebg", {
               method: "POST",
               headers: { "X-Api-Key": apiKey.trim() },
               body: formData,
             });
-            if (!res.ok) throw new Error(`API ${res.status}`);
+            
+            if (!res.ok) {
+              const errorText = await res.text();
+              console.error("API Error:", res.status, errorText);
+              throw new Error(`API error ${res.status}: ${errorText.substring(0, 100)}`);
+            }
             const bgBlob = await res.blob();
             const bgRemoved = URL.createObjectURL(bgBlob);
+            blobUrls.push(bgRemoved);
             setProgress(1, "BG Removed ✓", 100);
             await enhanceAndShow(bgRemoved);
           } else {
@@ -1172,7 +1245,8 @@
             await enhanceAndShow(bgRemoved);
           }
         } catch (e) {
-          toast("BG failed, continuing...", "error");
+          console.error("Process error:", e);
+          toast(`Process error: ${e.message}`, "error");
           await enhanceAndShow(currentPhoto);
         }
       }
@@ -1511,14 +1585,19 @@
             );
 
           processedPhoto = out.toDataURL("image/png");
+          
           // Update the preview thumbnail
           document.getElementById("afterImg").src = processedPhoto;
-          // Re-init crop canvas so it shows the fresh crop, reset rect to full
-          cropRect = { x: 30, y: 30, w: CROP_W - 60, h: CROP_H - 60 };
-          cropImg.src = processedPhoto;
-          cropImg.onload = drawCropOverlay;
+          
+          // IMPORTANT: Keep cropImg pointing to ORIGINAL, don't update it!
+          // Just reset the crop rect to full image for next crop attempt
+          cropRect = { x: 0, y: 0, w: CROP_W, h: CROP_H };
+          cropAspectRatio = 0;
+          drawCropOverlay();
+          
+          // Render the print preview with the cropped photo
           renderPrintPreview();
-          toast("✅ Crop applied!", "success");
+          toast("✅ Crop applied! You can crop again or proceed to print.", "success");
         };
         sourceImg.src = originalProcessedPhoto; // ← always from original
       }
@@ -1566,7 +1645,7 @@
 
       // ─── Enhance ──────────────────────────────────────────────────────────────────
       function enhanceImage(src) {
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
           const img = new Image();
           img.onload = () => {
             const canvas = document.createElement("canvas");
@@ -1584,6 +1663,7 @@
             ctx.putImageData(data, 0, 0);
             resolve(canvas.toDataURL());
           };
+          img.onerror = () => reject(new Error("Failed to load image for enhancement"));
           img.src = src;
         });
       }
@@ -1621,6 +1701,7 @@
         ctx.fillRect(0, 0, dims.w, dims.h);
 
         const img = new Image();
+        img.onerror = () => toast("Failed to load image for preview", "error");
         img.onload = () => {
           const colorMatrix =
             profile === "adobeRGB"
@@ -1716,22 +1797,7 @@
         img.src = processedPhoto;
       }
 
-      function applyColorMatrix(data, matrix) {
-        for (let i = 0; i < data.length; i += 4) {
-          const r = data[i],
-            g = data[i + 1],
-            b = data[i + 2];
-          data[i] = clamp(
-            matrix[0] * r + matrix[1] * g + matrix[2] * b + matrix[4] * 255,
-          );
-          data[i + 1] = clamp(
-            matrix[5] * r + matrix[6] * g + matrix[7] * b + matrix[9] * 255,
-          );
-          data[i + 2] = clamp(
-            matrix[10] * r + matrix[11] * g + matrix[12] * b + matrix[14] * 255,
-          );
-        }
-      }
+
 
       function drawQRCode(ctx, text, x, y, size) {
         ctx.fillStyle = "#fff";
@@ -1775,13 +1841,23 @@
       }
 
       async function startCamera() {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "user" },
-        });
-        document.getElementById("videoEl").srcObject = stream;
-        document.getElementById("videoEl").style.display = "block";
-        document.getElementById("camOverlay").style.display = "none";
-        document.getElementById("captureBtn").disabled = false;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "user" },
+          });
+          document.getElementById("videoEl").srcObject = stream;
+          document.getElementById("videoEl").style.display = "block";
+          document.getElementById("camOverlay").style.display = "none";
+          document.getElementById("captureBtn").disabled = false;
+        } catch (e) {
+          if (e.name === "NotAllowedError") {
+            toast("❌ Camera permission denied", "error");
+          } else if (e.name === "NotFoundError") {
+            toast("❌ No camera found", "error");
+          } else {
+            toast(`❌ Camera error: ${e.message}`, "error");
+          }
+        }
       }
 
       function capturePhoto() {
@@ -1797,15 +1873,54 @@
 
       function uploadPhoto(e) {
         const file = e.target.files[0];
+        if (!file) {
+          toast("No file selected", "error");
+          return;
+        }
+        if (!file.type.startsWith("image/")) {
+          toast("Please select a valid image file", "error");
+          return;
+        }
         const reader = new FileReader();
         reader.onload = (ev) => {
           currentPhoto = ev.target.result;
-          document.getElementById("proceedBtn").disabled = false;
+          // Display the uploaded photo in the preview canvas
+          const canvas = document.getElementById("previewCanvas");
+          const img = new Image();
+          img.onload = () => {
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0);
+            canvas.style.display = "block";
+            document.getElementById("camOverlay").style.display = "none";
+            document.getElementById("proceedBtn").disabled = false;
+            toast("✅ Photo loaded - Ready to process", "success");
+          };
+          img.onerror = () => {
+            toast("Failed to load image preview", "error");
+          };
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => {
+          toast("Failed to read file", "error");
         };
         reader.readAsDataURL(file);
       }
 
+      function cleanupBlobUrls() {
+        blobUrls.forEach(url => {
+          try {
+            URL.revokeObjectURL(url);
+          } catch (e) {
+            console.error("Failed to revoke blob URL:", e);
+          }
+        });
+        blobUrls = [];
+      }
+
       function goBack() {
+        cleanupBlobUrls();
         document.querySelector("#panel2").style.display = "none";
         document.querySelector("#panel1").style.display = "block";
       }
@@ -1837,3 +1952,4 @@
     </script>
   </body>
 </html>
+" i will tell after that.
